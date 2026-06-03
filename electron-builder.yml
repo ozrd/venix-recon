@@ -14,6 +14,8 @@ asarUnpack:
   - "resources/**"
 win:
   executableName: venix-recon
+  signAndEditExecutable: false
+  signingHashAlgorithms: null
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
