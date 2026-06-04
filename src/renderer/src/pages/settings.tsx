@@ -216,7 +216,7 @@ export function SettingsPage(): JSX.Element {
         <CardContent>
           <div className="space-y-2 text-sm">
             <p>
-              <span className="text-muted-foreground">Version: </span>1.0.0
+              <span className="text-muted-foreground">Version: </span>1.1.0
             </p>
             <p>
               <span className="text-muted-foreground">Engine: </span>Venix Recon Engine
