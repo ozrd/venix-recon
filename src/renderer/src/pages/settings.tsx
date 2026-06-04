@@ -14,12 +14,29 @@ function ApiKeyField({ provider, label }: { provider: string; label: string }): 
   const setKey = useSetApiKey()
   const [value, setValue] = useState('')
   const [dirty, setDirty] = useState(false)
+  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
+  const [testing, setTesting] = useState(false)
 
   useEffect(() => {
     if (storedKey && !dirty) {
       setValue(storedKey)
     }
   }, [storedKey, dirty])
+
+  const handleTest = async (): Promise<void> => {
+    const keyToTest = value || storedKey
+    if (!keyToTest) return
+    setTesting(true)
+    setTestResult(null)
+    try {
+      const result = await window.electronAPI.settings.testApiKey(provider, keyToTest)
+      setTestResult(result)
+    } catch (err) {
+      setTestResult({ ok: false, message: (err as Error).message })
+    } finally {
+      setTesting(false)
+    }
+  }
 
   return (
     <div className="space-y-2">
@@ -32,6 +49,7 @@ function ApiKeyField({ provider, label }: { provider: string; label: string }): 
           onChange={(e) => {
             setValue(e.target.value)
             setDirty(true)
+            setTestResult(null)
           }}
           className="max-w-md"
         />
@@ -47,6 +65,14 @@ function ApiKeyField({ provider, label }: { provider: string; label: string }): 
         >
           {setKey.isPending ? 'Saving...' : 'Save'}
         </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={testing || (!value && !storedKey)}
+          onClick={handleTest}
+        >
+          {testing ? 'Testing...' : 'Test'}
+        </Button>
         {storedKey && (
           <Button
             size="sm"
@@ -55,6 +81,7 @@ function ApiKeyField({ provider, label }: { provider: string; label: string }): 
             onClick={() => {
               setValue('')
               setDirty(true)
+              setTestResult(null)
               setKey.mutate(
                 { provider, key: '' },
                 { onSuccess: () => setDirty(false) }
@@ -65,9 +92,16 @@ function ApiKeyField({ provider, label }: { provider: string; label: string }): 
           </Button>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
-        {storedKey ? 'API key is set and encrypted' : `Optional: provides enhanced ${label} data`}
-      </p>
+      {testResult && (
+        <p className={`text-xs ${testResult.ok ? 'text-green-600' : 'text-destructive'}`}>
+          {testResult.ok ? '✓' : '✗'} {testResult.message}
+        </p>
+      )}
+      {!testResult && (
+        <p className="text-xs text-muted-foreground">
+          {storedKey ? 'API key is set and encrypted' : `Optional: provides enhanced ${label} data`}
+        </p>
+      )}
     </div>
   )
 }

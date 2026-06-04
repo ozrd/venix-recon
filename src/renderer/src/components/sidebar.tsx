@@ -8,6 +8,7 @@ interface SidebarProps {
 
 const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: '◉' },
+  { id: 'recon-report', label: 'Recon Report', icon: '🎯' },
   { id: 'ip-lookup', label: 'IP Lookup', icon: '◎' },
   { id: 'username', label: 'Username', icon: '◎' },
   { id: 'address', label: 'Address', icon: '◎' },

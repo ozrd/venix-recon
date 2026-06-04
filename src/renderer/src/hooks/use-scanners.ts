@@ -1,4 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
+import { useState, useEffect, useCallback } from 'react'
+import type { ScanAllInputs, AggregatedReport } from '@shared/types'
 
 export function useIpLookup() {
   return useMutation({
@@ -48,4 +50,45 @@ export function useScanner(type: string) {
   }
 
   return scanners[type] ?? ipLookup
+}
+
+interface ModuleProgress {
+  module: string
+  status: string
+  progress: number
+  message: string
+}
+
+export function useAllScanners() {
+  const [progressMap, setProgressMap] = useState<Record<string, ModuleProgress>>({})
+  const [isRunning, setIsRunning] = useState(false)
+  const [report, setReport] = useState<AggregatedReport | null>(null)
+
+  useEffect(() => {
+    const unsub = window.electronAPI.scan.onAllProgress((p) => {
+      setProgressMap((prev) => ({ ...prev, [p.module]: p }))
+    })
+    return unsub
+  }, [])
+
+  const runAll = useCallback(async (inputs: ScanAllInputs): Promise<void> => {
+    setIsRunning(true)
+    setProgressMap({})
+    setReport(null)
+    try {
+      const result = await window.electronAPI.scan.all(inputs)
+      setReport(result)
+    } catch (err) {
+      console.error('Run all failed:', err)
+    } finally {
+      setIsRunning(false)
+    }
+  }, [])
+
+  const reset = useCallback(() => {
+    setProgressMap({})
+    setReport(null)
+  }, [])
+
+  return { progressMap, isRunning, report, runAll, reset }
 }

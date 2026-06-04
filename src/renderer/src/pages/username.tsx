@@ -6,7 +6,10 @@ import { Input } from '../components/ui/input'
 import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
 import { Skeleton } from '../components/ui/skeleton'
+import { ExportDropdown } from '../components/export-dropdown'
 import type { UsernameProfile } from '@shared/types'
+
+const EXAMPLES = ['torvalds', 'johndoe', 'github']
 
 export function UsernamePage(): JSX.Element {
   const [input, setInput] = useState('')
@@ -41,8 +44,19 @@ export function UsernamePage(): JSX.Element {
         </Button>
       </form>
 
+      {!input && !isPending && !error && !data && (
+        <div className="flex flex-wrap gap-2">
+          <span className="text-sm text-muted-foreground">Try an example:</span>
+          {EXAMPLES.map((ex) => (
+            <Button key={ex} variant="ghost" size="sm" onClick={() => { setInput(ex); mutate(ex) }}>
+              @{ex}
+            </Button>
+          ))}
+        </div>
+      )}
+
       {isPending && (
-        <div className="space-y-3">
+        <div aria-live="polite" role="status" className="space-y-3">
           <Skeleton className="h-4 w-48" />
           <Skeleton className="h-40 w-full" />
         </div>
@@ -50,25 +64,22 @@ export function UsernamePage(): JSX.Element {
 
       {error && (
         <Card className="border-destructive">
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 space-y-2">
             <p className="text-destructive">Error: {(error as Error).message}</p>
+            <Button variant="outline" size="sm" onClick={() => mutate(input.trim())}>
+              Retry
+            </Button>
           </CardContent>
         </Card>
       )}
 
       {data && (
-        <div className="space-y-4">
+        <div aria-live="polite" role="region" className="space-y-4">
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-semibold">Results for @{input}</h2>
             <Badge variant="secondary">Confidence: {data.confidence}%</Badge>
             <div className="ml-auto flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.electronAPI.export.json(data)}
-              >
-                Export
-              </Button>
+              <ExportDropdown data={data} />
               <Button
                 variant="outline"
                 size="sm"

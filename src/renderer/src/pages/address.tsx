@@ -5,8 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { Button } from '../components/ui/button'
 import { Skeleton } from '../components/ui/skeleton'
+import { Badge } from '../components/ui/badge'
 import { MapDisplay } from '../components/map-display'
+import { ExportDropdown } from '../components/export-dropdown'
 import type { AddressInfo } from '@shared/types'
+
+const EXAMPLES = ['1600 Amphitheatre Parkway, Mountain View, CA', 'Eiffel Tower, Paris, France']
 
 export function AddressPage(): JSX.Element {
   const [input, setInput] = useState('')
@@ -21,6 +25,8 @@ export function AddressPage(): JSX.Element {
       mutate(input.trim())
     }
   }
+
+  const hasResult = data && data.sources[0]
 
   return (
     <div className="space-y-6">
@@ -41,8 +47,19 @@ export function AddressPage(): JSX.Element {
         </Button>
       </form>
 
+      {!input && !isPending && !error && !hasResult && (
+        <div className="flex flex-wrap gap-2">
+          <span className="text-sm text-muted-foreground">Try an example:</span>
+          {EXAMPLES.map((ex) => (
+            <Button key={ex} variant="ghost" size="sm" onClick={() => { setInput(ex); mutate(ex) }}>
+              {ex.slice(0, 30)}...
+            </Button>
+          ))}
+        </div>
+      )}
+
       {isPending && (
-        <div className="space-y-3">
+        <div aria-live="polite" role="status" className="space-y-3">
           <Skeleton className="h-4 w-48" />
           <Skeleton className="h-20 w-full" />
         </div>
@@ -50,24 +67,24 @@ export function AddressPage(): JSX.Element {
 
       {error && (
         <Card className="border-destructive">
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 space-y-2">
             <p className="text-destructive">Error: {(error as Error).message}</p>
+            <Button variant="outline" size="sm" onClick={() => mutate(input.trim())}>
+              Retry
+            </Button>
           </CardContent>
         </Card>
       )}
 
-      {data && data.sources[0] && (
-        <>
+      {hasResult && (
+        <div aria-live="polite" role="region" className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Results</h2>
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.electronAPI.export.json(data)}
-              >
-                Export
-              </Button>
+              <h2 className="text-xl font-semibold">Results</h2>
+              <Badge variant="secondary">Confidence: {data!.confidence}%</Badge>
+            </div>
+            <div className="flex items-center gap-2">
+              <ExportDropdown data={data!} />
               <Button
                 variant="outline"
                 size="sm"
@@ -88,17 +105,17 @@ export function AddressPage(): JSX.Element {
               <CardTitle>Geocoding Result</CardTitle>
             </CardHeader>
             <CardContent>
-              <AddressDisplay data={data.sources[0].data as unknown as AddressInfo} />
+              <AddressDisplay data={data!.sources[0]!.data as unknown as AddressInfo} />
             </CardContent>
           </Card>
           {(() => {
-            const addrData = data.sources[0].data as unknown as AddressInfo
+            const addrData = data!.sources[0]!.data as unknown as AddressInfo
             if (addrData.lat != null && addrData.lon != null) {
               return <MapDisplay lat={addrData.lat} lon={addrData.lon} className="mt-4" />
             }
             return null
           })()}
-        </>
+        </div>
       )}
     </div>
   )

@@ -90,6 +90,29 @@ export interface ScanConfig {
   useCache?: boolean
 }
 
+export interface AggregatedReport {
+  id: string
+  timestamp: string
+  modules: Record<string, ModuleResult>
+}
+
+export interface ModuleResult {
+  scanType: ScanType
+  input: string
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'skipped'
+  progress: number
+  result?: ScanResult
+  error?: string
+}
+
+export interface ScanAllInputs {
+  ip?: string
+  username?: string
+  address?: string
+  dns?: string
+  email?: string
+}
+
 export interface AppSettings {
   theme: 'light' | 'dark' | 'system'
   apiKeys: Record<string, string>

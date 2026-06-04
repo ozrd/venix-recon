@@ -6,6 +6,9 @@ import { Input } from '../components/ui/input'
 import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
 import { Skeleton } from '../components/ui/skeleton'
+import { ExportDropdown } from '../components/export-dropdown'
+
+const EXAMPLES = ['google.com', 'github.com', 'example.com']
 
 export function DnsPage(): JSX.Element {
   const [input, setInput] = useState('')
@@ -20,6 +23,8 @@ export function DnsPage(): JSX.Element {
       mutate(input.trim())
     }
   }
+
+  const hasResult = data && data.sources[0]
 
   return (
     <div className="space-y-6">
@@ -40,8 +45,19 @@ export function DnsPage(): JSX.Element {
         </Button>
       </form>
 
+      {!input && !isPending && !error && !hasResult && (
+        <div className="flex flex-wrap gap-2">
+          <span className="text-sm text-muted-foreground">Try an example:</span>
+          {EXAMPLES.map((ex) => (
+            <Button key={ex} variant="ghost" size="sm" onClick={() => { setInput(ex); mutate(ex) }}>
+              {ex}
+            </Button>
+          ))}
+        </div>
+      )}
+
       {isPending && (
-        <div className="space-y-3">
+        <div aria-live="polite" role="status" className="space-y-3">
           <Skeleton className="h-4 w-48" />
           <Skeleton className="h-40 w-full" />
         </div>
@@ -49,24 +65,21 @@ export function DnsPage(): JSX.Element {
 
       {error && (
         <Card className="border-destructive">
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 space-y-2">
             <p className="text-destructive">Error: {(error as Error).message}</p>
+            <Button variant="outline" size="sm" onClick={() => mutate(input.trim())}>
+              Retry
+            </Button>
           </CardContent>
         </Card>
       )}
 
-      {data && data.sources[0] && (
-        <div className="space-y-4">
+      {hasResult && (
+        <div aria-live="polite" role="region" className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold">Results</h2>
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.electronAPI.export.json(data)}
-              >
-                Export
-              </Button>
+              <ExportDropdown data={data!} />
               <Button
                 variant="outline"
                 size="sm"
@@ -86,11 +99,11 @@ export function DnsPage(): JSX.Element {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 DNS Records for {input}
-                <Badge variant="secondary">{data.confidence}%</Badge>
+                <Badge variant="secondary">{data!.confidence}%</Badge>
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <DnsDisplay data={data.sources[0].data as Record<string, unknown>} />
+              <DnsDisplay data={data!.sources[0]!.data as Record<string, unknown>} />
             </CardContent>
           </Card>
         </div>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 
@@ -27,7 +27,29 @@ function MapBoundsUpdater({ lat, lon }: { lat: number; lon: number }): null {
   return null
 }
 
+function TileErrorCatcher({ onError }: { onError: () => void }): null {
+  const map = useMap()
+  useEffect(() => {
+    const tileLayer = map.getPane('tilePane')?.querySelector('.leaflet-tile-loaded')
+      ?.parentElement as HTMLElement | null
+    if (tileLayer) {
+      map.on('tileerror', () => { onError() })
+    }
+  }, [map, onError])
+  return null
+}
+
 export function MapDisplay({ lat, lon, zoom = 12, className }: MapDisplayProps): React.JSX.Element {
+  const [tileError, setTileError] = useState(false)
+
+  if (tileError) {
+    return (
+      <div className={`${className ?? ''} flex h-72 items-center justify-center rounded-lg border bg-muted`}>
+        <p className="text-sm text-muted-foreground">Map unavailable</p>
+      </div>
+    )
+  }
+
   return (
     <div className={className}>
       <MapContainer
@@ -40,6 +62,7 @@ export function MapDisplay({ lat, lon, zoom = 12, className }: MapDisplayProps):
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <TileErrorCatcher onError={() => setTileError(true)} />
         <MapBoundsUpdater lat={lat} lon={lon} />
         <Marker position={[lat, lon]} icon={defaultIcon}>
           <Popup>

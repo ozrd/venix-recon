@@ -7,7 +7,10 @@ import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
 import { Skeleton } from '../components/ui/skeleton'
 import { MapDisplay } from '../components/map-display'
+import { ExportDropdown } from '../components/export-dropdown'
 import type { IpInfo } from '@shared/types'
+
+const EXAMPLES = ['8.8.8.8', '1.1.1.1', '208.67.222.222']
 
 export function IpLookupPage(): JSX.Element {
   const [input, setInput] = useState('')
@@ -22,6 +25,8 @@ export function IpLookupPage(): JSX.Element {
       mutate(input.trim())
     }
   }
+
+  const hasResult = data && data.sources[0]
 
   return (
     <div className="space-y-6">
@@ -42,8 +47,19 @@ export function IpLookupPage(): JSX.Element {
         </Button>
       </form>
 
+      {!input && !isPending && !error && !hasResult && (
+        <div className="flex flex-wrap gap-2">
+          <span className="text-sm text-muted-foreground">Try an example:</span>
+          {EXAMPLES.map((ex) => (
+            <Button key={ex} variant="ghost" size="sm" onClick={() => { setInput(ex); mutate(ex) }}>
+              {ex}
+            </Button>
+          ))}
+        </div>
+      )}
+
       {isPending && (
-        <div className="space-y-3">
+        <div aria-live="polite" role="status" className="space-y-3">
           <Skeleton className="h-4 w-48" />
           <Skeleton className="h-20 w-full" />
         </div>
@@ -51,26 +67,23 @@ export function IpLookupPage(): JSX.Element {
 
       {error && (
         <Card className="border-destructive">
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 space-y-2">
             <p className="text-destructive">Error: {(error as Error).message}</p>
+            <Button variant="outline" size="sm" onClick={() => mutate(input.trim())}>
+              Retry
+            </Button>
           </CardContent>
         </Card>
       )}
 
-      {data && data.sources[0] && (
-        <div className="space-y-4">
+      {hasResult && (
+        <div aria-live="polite" role="region" className="space-y-4">
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-semibold">Results</h2>
-            {data.crossVerified && <Badge variant="default">Cross-verified</Badge>}
-            <Badge variant="secondary">Confidence: {data.confidence}%</Badge>
+            {data!.crossVerified && <Badge variant="default">Cross-verified</Badge>}
+            <Badge variant="secondary">Confidence: {data!.confidence}%</Badge>
             <div className="ml-auto flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.electronAPI.export.json(data)}
-              >
-                Export
-              </Button>
+              <ExportDropdown data={data!} />
               <Button
                 variant="outline"
                 size="sm"
@@ -92,11 +105,11 @@ export function IpLookupPage(): JSX.Element {
               <CardTitle>Location & Network Info</CardTitle>
             </CardHeader>
             <CardContent>
-              <IpResultDisplay data={data.sources[0].data as unknown as IpInfo} />
+              <IpResultDisplay data={data!.sources[0]!.data as unknown as IpInfo} />
             </CardContent>
           </Card>
           {(() => {
-            const ipData = data.sources[0].data as unknown as IpInfo
+            const ipData = data!.sources[0]!.data as unknown as IpInfo
             if (ipData.lat != null && ipData.lon != null) {
               return <MapDisplay lat={ipData.lat} lon={ipData.lon} zoom={8} className="mt-4" />
             }

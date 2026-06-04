@@ -5,6 +5,8 @@ export const IpcChannels = {
   SCAN_ADDRESS: 'scan:address',
   SCAN_DNS: 'scan:dns',
   SCAN_EMAIL: 'scan:email',
+  SCAN_ALL: 'scan:all',
+  SCAN_ALL_PROGRESS: 'scan:all-progress',
   SCAN_PROGRESS: 'scan:progress',
   SCAN_CANCEL: 'scan:cancel',
 
@@ -21,6 +23,7 @@ export const IpcChannels = {
   SETTINGS_SET: 'settings:set',
   SETTINGS_GET_API_KEY: 'settings:get-api-key',
   SETTINGS_SET_API_KEY: 'settings:set-api-key',
+  SETTINGS_TEST_API_KEY: 'settings:test-api-key',
 
   // Cache
   CACHE_GET: 'cache:get',
@@ -38,6 +41,7 @@ export const IpcChannels = {
 
   // Export
   EXPORT_JSON: 'export:json',
+  EXPORT_CSV: 'export:csv',
   EXPORT_PDF: 'export:pdf'
 } as const
 

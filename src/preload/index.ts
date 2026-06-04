@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IpcChannels } from '@shared/ipc-channels'
-import type { ScanResult, ScanProgress } from '@shared/types'
+import type { ScanResult, ScanProgress, ScanAllInputs, AggregatedReport } from '@shared/types'
 
 export interface ElectronAPI {
   scan: {
@@ -9,8 +9,10 @@ export interface ElectronAPI {
     address: (input: string) => Promise<ScanResult>
     dns: (input: string) => Promise<ScanResult>
     email: (input: string) => Promise<ScanResult>
+    all: (inputs: ScanAllInputs) => Promise<AggregatedReport>
     cancel: (scanId: string) => void
     onProgress: (callback: (progress: ScanProgress) => void) => () => void
+    onAllProgress: (callback: (progress: { module: string; status: string; progress: number; message: string }) => void) => () => void
   }
   db: {
     getFavorites: () => Promise<Array<{ id: string; label: string; scanType: string; input: string }>>
@@ -25,6 +27,7 @@ export interface ElectronAPI {
     set: (key: string, value: string) => Promise<void>
     getApiKey: (provider: string) => Promise<string | null>
     setApiKey: (provider: string, key: string) => Promise<void>
+    testApiKey: (provider: string, key: string) => Promise<{ ok: boolean; message: string }>
   }
   cache: {
     get: (key: string) => Promise<unknown | null>
@@ -37,6 +40,7 @@ export interface ElectronAPI {
   }
   export: {
     json: (data: ScanResult) => Promise<void>
+    csv: (data: ScanResult) => Promise<void>
     pdf: (data: ScanResult) => Promise<void>
   }
 }
@@ -48,6 +52,7 @@ const api: ElectronAPI = {
     address: (input) => ipcRenderer.invoke(IpcChannels.SCAN_ADDRESS, input),
     dns: (input) => ipcRenderer.invoke(IpcChannels.SCAN_DNS, input),
     email: (input) => ipcRenderer.invoke(IpcChannels.SCAN_EMAIL, input),
+    all: (inputs) => ipcRenderer.invoke(IpcChannels.SCAN_ALL, inputs),
     cancel: (scanId) => ipcRenderer.send(IpcChannels.SCAN_CANCEL, scanId),
     onProgress: (callback) => {
       const handler = (_event: Electron.IpcRendererEvent, progress: ScanProgress): void => {
@@ -56,6 +61,15 @@ const api: ElectronAPI = {
       ipcRenderer.on(IpcChannels.SCAN_PROGRESS, handler)
       return () => {
         ipcRenderer.removeListener(IpcChannels.SCAN_PROGRESS, handler)
+      }
+    },
+    onAllProgress: (callback) => {
+      const handler = (_event: Electron.IpcRendererEvent, progress: { module: string; status: string; progress: number; message: string }): void => {
+        callback(progress)
+      }
+      ipcRenderer.on(IpcChannels.SCAN_ALL_PROGRESS, handler)
+      return () => {
+        ipcRenderer.removeListener(IpcChannels.SCAN_ALL_PROGRESS, handler)
       }
     }
   },
@@ -71,7 +85,8 @@ const api: ElectronAPI = {
     get: (key) => ipcRenderer.invoke(IpcChannels.SETTINGS_GET, key),
     set: (key, value) => ipcRenderer.invoke(IpcChannels.SETTINGS_SET, key, value),
     getApiKey: (provider) => ipcRenderer.invoke(IpcChannels.SETTINGS_GET_API_KEY, provider),
-    setApiKey: (provider, key) => ipcRenderer.invoke(IpcChannels.SETTINGS_SET_API_KEY, provider, key)
+    setApiKey: (provider, key) => ipcRenderer.invoke(IpcChannels.SETTINGS_SET_API_KEY, provider, key),
+    testApiKey: (provider, key) => ipcRenderer.invoke(IpcChannels.SETTINGS_TEST_API_KEY, provider, key)
   },
   cache: {
     get: (key) => ipcRenderer.invoke(IpcChannels.CACHE_GET, key),
@@ -84,6 +99,7 @@ const api: ElectronAPI = {
   },
   export: {
     json: (data) => ipcRenderer.invoke(IpcChannels.EXPORT_JSON, data),
+    csv: (data) => ipcRenderer.invoke(IpcChannels.EXPORT_CSV, data),
     pdf: (data) => ipcRenderer.invoke(IpcChannels.EXPORT_PDF, data)
   }
 }
